@@ -27,6 +27,12 @@ test("verifySignature round-trips and rejects bad/missing sigs", () => {
   assert.equal(verifySignature(body, null, SECRET), false);
 });
 
+test("verifySignature accepts the real 'sha256=' prefixed header value", () => {
+  const body = payload();
+  const header = `sha256=${computeSignature(body, SECRET)}`;
+  assert.equal(verifySignature(body, header, SECRET), true);
+});
+
 test("constructEvent parses a verified payload", () => {
   const body = payload();
   const event = constructEvent(body, computeSignature(body, SECRET), SECRET);

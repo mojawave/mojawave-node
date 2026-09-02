@@ -44,8 +44,11 @@ export function verifySignature(
   secret: string,
 ): boolean {
   if (!signature) return false;
+  // The header carries a "sha256=" prefix (e.g. "sha256=<hex>"); strip it
+  // before comparing against the bare hex digest we compute.
+  const providedHex = signature.startsWith("sha256=") ? signature.slice(7) : signature;
   const expected = Buffer.from(computeSignature(payload, secret), "utf8");
-  const provided = Buffer.from(signature, "utf8");
+  const provided = Buffer.from(providedHex, "utf8");
   if (expected.length !== provided.length) return false;
   return timingSafeEqual(expected, provided);
 }
