@@ -1,6 +1,10 @@
 /** Response and request types for the MojaWave API. */
 
-export type MessageStatus = "queued" | "sent" | "delivered" | "failed";
+/**
+ * `queued` is returned immediately by organizations that use queue-first sending:
+ * a worker sends the message moments later. Use webhooks or `sms.get` for the outcome.
+ */
+export type MessageStatus = "queued" | "scheduled" | "sent" | "delivered" | "failed";
 export type BulkStatus =
   | "scheduled"
   | "queued"
@@ -75,7 +79,10 @@ export interface SendParams {
   to: string;
   /** Message content. Long messages are split into segments automatically. */
   message: string;
-  /** Sender ID (max 11 alphanumeric chars) or `MojaWave`. Sent as `from`. */
+  /**
+   * Sender ID (max 11 alphanumeric chars). Sent as `from`. Leave it out to use your
+   * organization's default sender (or the platform sender if none is set).
+   */
   sender?: string;
   /** URL to receive delivery-status webhooks for this message. */
   webhookUrl?: string;
@@ -85,6 +92,12 @@ export interface SendParams {
   metadata?: Record<string, unknown>;
   /** Optional labels for categorising the message. */
   tags?: string[];
+  /**
+   * Sent as the `Idempotency-Key` header. Retrying with the same key never sends or
+   * charges the message twice. A key is generated for you when omitted, so the SDK's
+   * automatic retries are always safe.
+   */
+  idempotencyKey?: string;
 }
 
 export interface BulkParams {
@@ -94,4 +107,39 @@ export interface BulkParams {
   name?: string;
   webhookUrl?: string;
   scheduleAt?: string;
+}
+
+
+/** A customer attached to a reseller (see `client.reseller`). */
+export interface ResellerCustomer {
+  id: string;
+  name: string;
+  email: string;
+  status: string;
+  sms_credits: number;
+  email_credits: number;
+  attached_at?: string;
+}
+
+export interface PriceTier {
+  min_credits: number;
+  /** TZS per credit for orders of at least `min_credits`. */
+  price_per_credit: string | number;
+}
+
+export interface CreateCustomerParams {
+  name: string;
+  email: string;
+  ownerName: string;
+  phone?: string;
+  businessType?: "startup" | "enterprise" | "agency" | "individual";
+}
+
+export interface TransferParams {
+  /** Credits to move from your wallet to the customer's. */
+  credits: number;
+  serviceType?: "sms" | "email";
+  note?: string;
+  /** Required for safe retries; generated for you when omitted. */
+  idempotencyKey?: string;
 }

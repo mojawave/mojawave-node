@@ -32,6 +32,8 @@ interface RequestOptions {
   path: string;
   body?: unknown;
   query?: Record<string, string | undefined>;
+  /** Extra request headers, e.g. `Idempotency-Key`. */
+  headers?: Record<string, string>;
 }
 
 const sleep = (ms: number): Promise<void> =>
@@ -76,6 +78,7 @@ export class Transport {
       "User-Agent": this.userAgent,
     };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+    if (opts.headers) Object.assign(headers, opts.headers);
 
     let attempt = 0;
     // eslint-disable-next-line no-constant-condition

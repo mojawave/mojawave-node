@@ -48,10 +48,10 @@ test("send SMS posts the right body and parses the message", async () => {
   assert.deepEqual(call.body.tags, ["onboarding"]);
 });
 
-test("send defaults the sender to MojaWave", async () => {
+test("send leaves `from` out when no sender is given (the server applies your default sender)", async () => {
   const mock = mockFetch([{ status: 201, json: { data: { id: "x", status: "sent" } } }]);
   await client(mock).sms.send({ to: "+255712345678", message: "hi" });
-  assert.equal(mock.calls[0].body.from, "MojaWave");
+  assert.equal("from" in mock.calls[0].body, false);
 });
 
 test("get message parses a nested timeline", async () => {
@@ -121,4 +121,25 @@ test("bulk with no recipients throws", async () => {
     () => client(mock).sms.bulk({ recipients: [], message: "x" }),
     /at least one recipient/,
   );
+});
+
+test("send omits `from` when no sender is given and sends an Idempotency-Key", async () => {
+  const mock = mockFetch([{ json: { data: { id: "m1", status: "queued" } } }]);
+  const msg = await client(mock).sms.send({ to: "+255712345678", message: "hi" });
+  assert.equal(msg.status, "queued");
+  assert.equal("from" in mock.calls[0].body, false);
+  assert.match(mock.calls[0].headers["Idempotency-Key"], /^[0-9a-f-]{36}$/);
+});
+
+test("send uses the caller's idempotency key and keeps it across automatic retries", async () => {
+  const mock = mockFetch([
+    { status: 503, json: { message: "down" } },
+    { json: { data: { id: "m1", status: "sent" } } },
+  ]);
+  const client = new MojaWave({ apiKey: "sk_test_mw_unit", baseUrl: BASE, fetch: mock.fetch, maxRetries: 2 });
+  await client.sms.send({ to: "+255712345678", message: "hi", sender: "ShuleMasta", idempotencyKey: "order-42" });
+  assert.equal(mock.calls.length, 2);
+  assert.equal(mock.calls[0].headers["Idempotency-Key"], "order-42");
+  assert.equal(mock.calls[1].headers["Idempotency-Key"], "order-42");
+  assert.equal(mock.calls[1].body.from, "ShuleMasta");
 });

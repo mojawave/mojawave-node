@@ -1,6 +1,7 @@
 /** The public `MojaWave` client — the main entry point to the SDK. */
 
 import { CreditsResource } from "./resources/credits.js";
+import { ResellerResource } from "./resources/reseller.js";
 import { SMSResource } from "./resources/sms.js";
 import { MojaWaveError } from "./errors.js";
 import {
@@ -40,6 +41,8 @@ export interface MojaWaveOptions {
 export class MojaWave {
   readonly sms: SMSResource;
   readonly credits: CreditsResource;
+  /** Reseller partner API (403 unless MojaWave enabled reseller for your account). */
+  readonly reseller: ResellerResource;
   readonly environment: Environment;
   private readonly transport: Transport;
 
@@ -61,6 +64,7 @@ export class MojaWave {
 
     this.sms = new SMSResource(this.transport);
     this.credits = new CreditsResource(this.transport);
+    this.reseller = new ResellerResource(this.transport);
   }
 
   /** Rate-limit headers from the most recent response, if any. */

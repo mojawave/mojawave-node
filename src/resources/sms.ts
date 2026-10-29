@@ -1,5 +1,7 @@
 /** SMS resource: single send, bulk send, and message/job lookups. */
 
+import { randomUUID } from "node:crypto";
+
 import type { Transport } from "../transport.js";
 import type {
   BulkJob,
@@ -69,9 +71,9 @@ export class SMSResource {
   async send(params: SendParams): Promise<Message> {
     const body: Record<string, unknown> = {
       to: params.to,
-      from: params.sender ?? "MojaWave",
       message: params.message,
     };
+    if (params.sender !== undefined) body.from = params.sender;
     if (params.webhookUrl !== undefined) body.webhook_url = params.webhookUrl;
     if (params.scheduleAt !== undefined) body.schedule_at = params.scheduleAt;
     if (params.metadata !== undefined) body.metadata = params.metadata;
@@ -81,6 +83,7 @@ export class SMSResource {
       method: "POST",
       path: "/sms/send",
       body,
+      headers: { "Idempotency-Key": params.idempotencyKey ?? randomUUID() },
     });
     return normalizeMessage(data);
   }
