@@ -11,7 +11,7 @@ import {
 } from "./errors.js";
 
 export const DEFAULT_BASE_URL = "https://api.mojawave.com/v1";
-const VERSION = "1.0.0";
+const VERSION = "1.2.0";
 
 export interface RateLimit {
   limit: number | null;
@@ -25,6 +25,8 @@ export interface TransportOptions {
   maxRetries?: number;
   fetch?: typeof fetch;
   userAgent?: string;
+  /** Headers sent on every request (e.g. `X-MojaWave-On-Behalf-Of`). */
+  defaultHeaders?: Record<string, string>;
 }
 
 interface RequestOptions {
@@ -46,6 +48,7 @@ export class Transport {
   private readonly maxRetries: number;
   private readonly fetchImpl: typeof fetch;
   private readonly userAgent: string;
+  private readonly defaultHeaders: Record<string, string>;
   lastRateLimit: RateLimit | null = null;
 
   constructor(apiKey: string, options: TransportOptions = {}) {
@@ -55,6 +58,7 @@ export class Transport {
     this.maxRetries = options.maxRetries ?? 2;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
     this.userAgent = options.userAgent ?? `mojawave-node/${VERSION}`;
+    this.defaultHeaders = { ...(options.defaultHeaders ?? {}) };
     if (typeof this.fetchImpl !== "function") {
       throw new MojaWaveError(
         "No fetch implementation available. Use Node 18+ or pass `fetch` in options.",
@@ -78,6 +82,7 @@ export class Transport {
       "User-Agent": this.userAgent,
     };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+    Object.assign(headers, this.defaultHeaders);
     if (opts.headers) Object.assign(headers, opts.headers);
 
     let attempt = 0;

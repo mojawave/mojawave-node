@@ -29,3 +29,30 @@ test("reseller.setPrices sends prices as strings", async () => {
   assert.equal(mock.calls[0].method, "PUT");
   assert.deepEqual(mock.calls[0].body.tiers, [{ min_credits: 1, price_per_credit: "15" }]);
 });
+
+test("forCustomer sends the on-behalf header on every request; the parent client does not", async () => {
+  const mock = mockFetch([{ json: { data: { id: "m1", status: "queued" } } }]);
+  const client = mk(mock);
+  const shop = client.forCustomer("cust-123");
+  assert.equal(shop.onBehalfOf, "cust-123");
+
+  await shop.sms.send({ to: "+255712345678", sender: "DUKAMASTA", message: "Ofa leo" });
+  await shop.credits.balance();
+  await client.credits.balance();
+
+  assert.equal(mock.calls[0].headers["X-MojaWave-On-Behalf-Of"], "cust-123");
+  assert.ok(mock.calls[0].headers["Idempotency-Key"], "per-request headers still added");
+  assert.equal(mock.calls[1].headers["X-MojaWave-On-Behalf-Of"], "cust-123");
+  assert.equal(mock.calls[2].headers["X-MojaWave-On-Behalf-Of"], undefined);
+});
+
+test("onBehalfOf can be passed as an option", async () => {
+  const mock = mockFetch([{ json: { data: { sms: { balance: 5 } } } }]);
+  const shop = new MojaWave({ apiKey: "sk_test_mw_unit", baseUrl: BASE, fetch: mock.fetch, onBehalfOf: "c9" });
+  await shop.credits.balance();
+  assert.equal(mock.calls[0].headers["X-MojaWave-On-Behalf-Of"], "c9");
+});
+
+test("forCustomer refuses an empty id", () => {
+  assert.throws(() => mk(mockFetch([{ json: {} }])).forCustomer(""));
+});
