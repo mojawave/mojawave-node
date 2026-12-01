@@ -54,7 +54,7 @@ export type {
   TransferParams,
 } from "./types.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 
 // Default export for `const { MojaWave } = require("mojawave")` ergonomics.
 export { MojaWave as default } from "./client.js";
