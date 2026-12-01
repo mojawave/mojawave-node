@@ -114,11 +114,16 @@ export interface BulkParams {
 export interface ResellerCustomer {
   id: string;
   name: string;
-  email: string;
+  /** null for reseller-managed customers created without one. */
+  email: string | null;
+  phone?: string | null;
   status: string;
   sms_credits: number;
   email_credits: number;
   attached_at?: string;
+  managed_by_reseller?: boolean;
+  /** Your own id for this customer. */
+  external_ref?: string | null;
 }
 
 export interface PriceTier {
@@ -129,10 +134,56 @@ export interface PriceTier {
 
 export interface CreateCustomerParams {
   name: string;
-  email: string;
+  /** Required unless `managedByReseller` is true. */
+  email?: string;
   ownerName: string;
+  /** Required (a Tanzanian number) when `managedByReseller` is true. */
   phone?: string;
   businessType?: "startup" | "enterprise" | "agency" | "individual";
+  /** A customer you fully manage: no MojaWave login, and MojaWave never emails it. */
+  managedByReseller?: boolean;
+  /** Your own id, unique among your customers. Creating again with it returns the same customer. */
+  externalRef?: string;
+  /** SMS retail card, set in the same transaction as the customer. */
+  prices?: PriceTier[];
+}
+
+export interface Transfer {
+  transfer_id: string;
+  customer_id: string;
+  service_type: string;
+  credits: number;
+  reversed_credits: number;
+  idempotency_key: string | null;
+  status: "completed" | "partially_reversed" | "reversed";
+  created_at: string;
+  reseller_balance_after: number;
+  customer_balance_after: number | null;
+}
+
+export interface TransferPage {
+  items: Transfer[];
+  next_cursor: string | null;
+}
+
+export interface ListTransfersParams {
+  customerId?: string;
+  /** Find the transfer made with this Idempotency-Key (works at any age). */
+  idempotencyKey?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface ReverseTransferParams {
+  credits: number;
+  reason?: string;
+  /** Generated for you when omitted; pass your own to retry safely. */
+  idempotencyKey?: string;
+}
+
+export interface CloseCustomerParams {
+  unusedCredits?: "return_to_reseller" | "forfeit";
+  reason?: string;
 }
 
 export interface TransferParams {

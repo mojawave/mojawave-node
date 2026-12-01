@@ -105,6 +105,17 @@ await shop.sms.send({ to: "+255712345678", sender: "DUKAMASTA", message: "Ofa le
 const { sms } = await shop.credits.balance(); // the customer's balance
 ```
 
+Customers you fully manage need no email and get no MojaWave login:
+
+```ts
+const shop = await client.reseller.createCustomer({
+  name: "Ngosha Wholesalers", ownerName: "Juma Ngosha", phone: "0712345678",
+  managedByReseller: true, externalRef: "dukamasta:7f3c9a12", // retry-safe
+});
+await client.reseller.transfer(shop.id, { credits: 5000, idempotencyKey: "sms_purchase:8c21" });
+const { items } = await client.reseller.transfers({ idempotencyKey: "sms_purchase:8c21" }); // did it happen?
+```
+
 The customer's wallet is charged and its sender IDs (or one you shared) apply.
 `forCustomer` works for sending, bulk jobs, message lookups, sender IDs and
 balances; other endpoints answer `400 ON_BEHALF_NOT_SUPPORTED`.

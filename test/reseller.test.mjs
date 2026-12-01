@@ -56,3 +56,51 @@ test("onBehalfOf can be passed as an option", async () => {
 test("forCustomer refuses an empty id", () => {
   assert.throws(() => mk(mockFetch([{ json: {} }])).forCustomer(""));
 });
+
+test("createCustomer sends managed-customer fields and prices", async () => {
+  const mock = mockFetch([{ status: 201, json: { data: { id: "c1", email: null, managed_by_reseller: true } } }]);
+  await mk(mock).reseller.createCustomer({
+    name: "Ngosha", ownerName: "Juma", phone: "0712345678", managedByReseller: true,
+    externalRef: "dm:1", prices: [{ min_credits: 1, price_per_credit: 25 }],
+  });
+  const body = mock.calls[0].body;
+  assert.equal(body.managed_by_reseller, true);
+  assert.equal(body.external_ref, "dm:1");
+  assert.deepEqual(body.prices, [{ min_credits: 1, price_per_credit: "25" }]);
+  assert.equal(body.email, undefined);
+});
+
+test("customerByExternalRef returns the match or null", async () => {
+  const mock = mockFetch([{ json: { data: [{ id: "c1" }] } }, { json: { data: [] } }]);
+  const r = mk(mock).reseller;
+  assert.equal((await r.customerByExternalRef("dm:1")).id, "c1");
+  assert.equal(await r.customerByExternalRef("none"), null);
+  assert.ok(mock.calls[0].url.includes("external_ref=dm%3A1"));
+});
+
+test("transfers can be looked up by idempotency key", async () => {
+  const mock = mockFetch([{ json: { data: { items: [{ transfer_id: "t1" }], next_cursor: null } } }]);
+  const page = await mk(mock).reseller.transfers({ idempotencyKey: "sms_purchase:1" });
+  assert.equal(page.items[0].transfer_id, "t1");
+  assert.ok(mock.calls[0].url.includes("idempotency_key=sms_purchase%3A1"));
+});
+
+test("reverseTransfer, closeCustomer, detachCustomer and thresholds hit the right endpoints", async () => {
+  const mock = mockFetch([{ status: 201, json: { data: {} } }, { json: { data: {} } }, { json: { data: {} } },
+    { json: { data: {} } }, { json: { data: { defaults: { sms: 50 }, customers_updated: 2 } } },
+    { json: { data: { updated: true } } }]);
+  const r = mk(mock).reseller;
+  await r.reverseTransfer("t1", { credits: 100, reason: "payment_reversed" });
+  await r.closeCustomer("c1", { unusedCredits: "forfeit" });
+  await r.detachCustomer("c1", { email: "a@b.co" });
+  await r.setLowBalanceThreshold("c1", 50);
+  await r.setDefaultLowBalanceThreshold(50, { applyToExisting: true });
+  await r.setDefaultPrices([{ min_credits: 1, price_per_credit: 20 }]);
+  const [rev, close, detach, thr, def, prices] = mock.calls;
+  assert.ok(rev.url.endsWith("/reseller/transfers/t1/reverse") && rev.headers["Idempotency-Key"]);
+  assert.deepEqual(close.body, { unused_credits: "forfeit" });
+  assert.ok(detach.url.endsWith("/reseller/customers/c1/detach"));
+  assert.equal(thr.method, "PUT");
+  assert.equal(def.body.apply_to_existing, true);
+  assert.deepEqual(prices.body.tiers, [{ min_credits: 1, price_per_credit: "20" }]);
+});
