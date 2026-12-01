@@ -11,7 +11,7 @@ import {
 } from "./errors.js";
 
 export const DEFAULT_BASE_URL = "https://api.mojawave.com/v1";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 export interface RateLimit {
   limit: number | null;
