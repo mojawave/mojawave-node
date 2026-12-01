@@ -59,7 +59,7 @@ export type {
   CloseCustomerParams,
 } from "./types.js";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 // Default export for `const { MojaWave } = require("mojawave")` ergonomics.
 export { MojaWave as default } from "./client.js";
