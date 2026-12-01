@@ -52,6 +52,11 @@ export type {
   PriceTier,
   CreateCustomerParams,
   TransferParams,
+  Transfer,
+  TransferPage,
+  ListTransfersParams,
+  ReverseTransferParams,
+  CloseCustomerParams,
 } from "./types.js";
 
 export const VERSION = "1.2.0";

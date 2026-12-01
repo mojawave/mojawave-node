@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Reseller API v2 (needs the matching backend):
+  - `createCustomer` takes `managedByReseller`, `externalRef` and `prices`; `email` is optional for managed customers; `customerByExternalRef()`.
+  - `prices()`, `defaultPrices()`, `setDefaultPrices()`, `clearDefaultPrices()`.
+  - `transfers()` (by customer or Idempotency-Key), `getTransfer()`, `reverseTransfer()`.
+  - `closeCustomer()`, `detachCustomer()`.
+  - `setLowBalanceThreshold()`, `setDefaultLowBalanceThreshold()`.
+
 ## [1.2.0] - 2026-12-01
 
 - Resellers: `client.forCustomer(customerId)` (or the `onBehalfOf` option) acts as one of your customers by sending `X-MojaWave-On-Behalf-Of` on every request. **Requires the backend with on-behalf sending (deploy the backend first).**
