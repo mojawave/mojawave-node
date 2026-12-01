@@ -25,7 +25,17 @@ export interface MojaWaveOptions {
   maxRetries?: number;
   /** Inject a custom `fetch` (e.g. for testing or a proxy). */
   fetch?: typeof fetch;
+  /**
+   * Resellers only: act as this customer (its id from `reseller.createCustomer`).
+   * Sends `X-MojaWave-On-Behalf-Of` on every request: the customer's wallet is charged
+   * and its sender IDs apply. Your key needs `reseller:manage` and `sms:send`.
+   * Prefer {@link MojaWave.forCustomer}.
+   */
+  onBehalfOf?: string;
 }
+
+/** Header a reseller sends to act as one of its customers. */
+export const ON_BEHALF_HEADER = "X-MojaWave-On-Behalf-Of";
 
 /**
  * Client for the MojaWave REST API.
@@ -44,7 +54,10 @@ export class MojaWave {
   /** Reseller partner API (403 unless MojaWave enabled reseller for your account). */
   readonly reseller: ResellerResource;
   readonly environment: Environment;
+  /** The customer this client acts for, if any (see {@link MojaWave.forCustomer}). */
+  readonly onBehalfOf: string | undefined;
   private readonly transport: Transport;
+  private readonly options: MojaWaveOptions;
 
   constructor(options: MojaWaveOptions = {}) {
     const apiKey = options.apiKey ?? process.env.MOJAWAVE_API_KEY;
@@ -54,17 +67,35 @@ export class MojaWave {
       );
     }
     this.environment = options.environment ?? "live";
+    this.options = { ...options, apiKey };
+    this.onBehalfOf = options.onBehalfOf;
 
     this.transport = new Transport(apiKey, {
       baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
       timeout: options.timeout,
       maxRetries: options.maxRetries,
       fetch: options.fetch,
+      defaultHeaders: options.onBehalfOf ? { [ON_BEHALF_HEADER]: options.onBehalfOf } : undefined,
     });
 
     this.sms = new SMSResource(this.transport);
     this.credits = new CreditsResource(this.transport);
     this.reseller = new ResellerResource(this.transport);
+  }
+
+  /**
+   * Resellers only: a client that acts as one of your customers. Sends, bulk jobs,
+   * message lookups and balance checks then use that customer's wallet and sender IDs.
+   *
+   * @example
+   * ```ts
+   * const shop = client.forCustomer(customerId);
+   * await shop.sms.send({ to: "+255712345678", sender: "DUKAMASTA", message: "Ofa leo!" });
+   * ```
+   */
+  forCustomer(customerId: string): MojaWave {
+    if (!customerId) throw new MojaWaveError("forCustomer needs a customer id.");
+    return new MojaWave({ ...this.options, onBehalfOf: customerId });
   }
 
   /** Rate-limit headers from the most recent response, if any. */

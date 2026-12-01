@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Resellers: `client.forCustomer(customerId)` (or the `onBehalfOf` option) acts as one of your customers by sending `X-MojaWave-On-Behalf-Of` on every request. **Requires the backend with on-behalf sending (deploy the backend first).**
+
 ## [1.1.0]
 
 - `sms.send` sends an `Idempotency-Key` (yours via `idempotencyKey`, or generated), so the SDK's automatic retries never send or charge a message twice.

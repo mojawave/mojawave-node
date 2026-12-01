@@ -12,7 +12,7 @@
  * ```
  */
 
-export { MojaWave } from "./client.js";
+export { MojaWave, ON_BEHALF_HEADER } from "./client.js";
 export type { MojaWaveOptions, Environment } from "./client.js";
 export type { RateLimit } from "./transport.js";
 
